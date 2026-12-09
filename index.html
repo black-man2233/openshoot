@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data:">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OpenShoot</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="room-frame">
+    <header class="room-header">
+      <div class="brand-group">
+        <span class="room-badge">OPENSHOOT RANGE</span>
+        <h1>COZY GALLERY</h1>
+      </div>
+      <div class="stats-group">
+        <div class="stat-item">
+          <span class="stat-label">SCORE</span>
+          <span id="score" class="stat-value">0</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">HITS</span>
+          <span id="hits" class="stat-value">0</span>
+        </div>
+      </div>
+    </header>
+
+    <main id="range" class="range-board" aria-label="Shooting gallery range">
+      <div id="hint" class="hint-overlay">
+        <div class="hint-content">
+          <span class="hint-title">GALLERY ACTIVE</span>
+          <p>Press <strong>Space</strong> or click the range to spawn targets. Click targets to shoot.</p>
+        </div>
+      </div>
+    </main>
+
+    <nav class="dock" aria-label="Dock controls">
+      <button id="reset" class="dock-btn" type="button" title="Reset Range">
+        <span class="dock-icon">↺</span>
+        <span class="dock-text">Reset</span>
+      </button>
+      <div class="dock-divider"></div>
+      <button id="sound-toggle" class="dock-btn active" type="button" title="Toggle Sound">
+        <span class="dock-icon">♫</span>
+        <span class="dock-text" id="sound-label">Audio On</span>
+      </button>
+      <div class="dock-divider"></div>
+      <div class="dock-status">
+        <span class="status-dot"></span>
+        <span class="status-text">Ready</span>
+      </div>
+    </nav>
+  </div>
+
+  <script src="renderer.js"></script>
+</body>
+</html>
