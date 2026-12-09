@@ -2,57 +2,19 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data:">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>OpenShoot</title>
   <link rel="stylesheet" href="style.css">
 </head>
-<body>
-  <div class="room-frame">
-    <header class="room-header">
-      <div class="brand-group">
-        <span class="room-badge">OPENSHOOT RANGE</span>
-        <h1>COZY GALLERY</h1>
-      </div>
-      <div class="stats-group">
-        <div class="stat-item">
-          <span class="stat-label">SCORE</span>
-          <span id="score" class="stat-value">0</span>
-        </div>
-        <div class="stat-item">
-          <span class="stat-label">HITS</span>
-          <span id="hits" class="stat-value">0</span>
-        </div>
-      </div>
-    </header>
-
-    <main id="range" class="range-board" aria-label="Shooting gallery range">
-      <div id="hint" class="hint-overlay">
-        <div class="hint-content">
-          <span class="hint-title">GALLERY ACTIVE</span>
-          <p>Press <strong>Space</strong> or click the range to spawn targets. Click targets to shoot.</p>
-        </div>
-      </div>
-    </main>
-
-    <nav class="dock" aria-label="Dock controls">
-      <button id="reset" class="dock-btn" type="button" title="Reset Range">
-        <span class="dock-icon">↺</span>
-        <span class="dock-text">Reset</span>
-      </button>
-      <div class="dock-divider"></div>
-      <button id="sound-toggle" class="dock-btn active" type="button" title="Toggle Sound">
-        <span class="dock-icon">♫</span>
-        <span class="dock-text" id="sound-label">Audio On</span>
-      </button>
-      <div class="dock-divider"></div>
-      <div class="dock-status">
-        <span class="status-dot"></span>
-        <span class="status-text">Ready</span>
-      </div>
-    </nav>
-  </div>
-
+<body class="console">
+  <main>
+    <h1>OpenShoot</h1>
+    <p>Bring your Claude Code terminal into view, then arm a shot. Your next click goes directly to the app underneath.</p>
+    <p><strong>Nudge</strong> sends <kbd>Ctrl+C</kbd>, types <b>FASTER</b>, then presses <kbd>Enter</kbd> in a recognized text field or terminal. This can interrupt a task or submit a shell command. Use <strong>Effect only</strong> if you don’t want any keys sent.</p>
+    <div class="dock"><button id="visual" type="button">Effect only</button><button id="nudge" type="button">Arm nudge</button><label><input id="sound" type="checkbox" checked> Sound</label></div>
+    <p role="status" id="status">One shot per arm. Restore this window to cancel.</p>
+  </main>
   <script src="renderer.js"></script>
 </body>
 </html>

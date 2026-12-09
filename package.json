@@ -1,7 +1,7 @@
 {
   "name": "openshoot",
   "version": "0.1.0",
-  "description": "A tiny fictional target-shooting toy",
+  "description": "A one-click desktop shot effect and opt-in text nudge",
   "license": "MIT",
   "private": true,
   "main": "main.js",
