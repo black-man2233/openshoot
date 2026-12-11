@@ -9,11 +9,12 @@
 </head>
 <body class="console">
   <main>
-    <h1>OpenShoot</h1>
-    <p>Bring your Claude Code terminal into view, then arm a shot. Your next click goes directly to the app underneath.</p>
-    <p><strong>Nudge</strong> sends <kbd>Ctrl+C</kbd>, types <b>FASTER</b>, then presses <kbd>Enter</kbd> in a recognized text field or terminal. This can interrupt a task or submit a shell command. Use <strong>Effect only</strong> if you don’t want any keys sent.</p>
-    <div class="dock"><button id="visual" type="button">Effect only</button><button id="nudge" type="button">Arm nudge</button><label><input id="sound" type="checkbox" checked> Sound</label></div>
-    <p role="status" id="status">One shot per arm. Restore this window to cancel.</p>
+    <h1>Twin pistols</h1>
+    <p>Two little arcade pistols ride beside your pointer. Every left-click fires one, then the other. Your click still goes through.</p>
+    <p><strong>Pistols + quips</strong> also types a line like “faster clanger” and presses <kbd>Enter</kbd> when you click a recognized text field or terminal. Use an empty agent prompt: Enter submits any text already there, too.</p>
+    <div class="dock"><button id="visual" type="button">Pistols only</button><button id="nudge" type="button">Pistols + quips</button></div>
+    <label class="sound"><input id="sound" type="checkbox" checked> Arcade sound</label>
+    <p role="status" id="status">Restore OpenShoot to holster both pistols, or press Esc if available.</p>
   </main>
   <script src="renderer.js"></script>
 </body>

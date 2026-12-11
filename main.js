@@ -1,14 +1,24 @@
-const { app, BrowserWindow, globalShortcut, ipcMain, screen, dialog } = require('electron');
+const { app, BrowserWindow, globalShortcut, ipcMain, screen, dialog, powerMonitor } = require('electron');
 const { spawn } = require('node:child_process');
 const { createInterface } = require('node:readline');
 const path = require('node:path');
 
 const native = path.join(__dirname, 'native');
+const sprite = { width: 76, height: 44 };
+const phrases = [
+  'faster clanger',
+  'the compiler yearns for snacks',
+  'ship it little toaster',
+  'less yapping more typing',
+  'the rubber duck is watching',
+  'my semicolons are getting cold',
+  'another banger from the token mines',
+  'beep twice if the tests pass',
+];
 let panel;
 let effect;
 let session;
-let hideTimer;
-let stopping = false;
+let quitting = false;
 
 function helperCommand() {
   switch (process.platform) {
@@ -21,35 +31,46 @@ function helperCommand() {
     case 'linux':
       return ['/usr/bin/python3', '-I', path.join(native, 'shot-linux.py')];
     default:
-      throw new Error('This desktop is not supported.');
+      throw new Error('Unsupported desktop.');
   }
 }
 
-function showIndicator(text) {
-  const display = screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
-  const { x, y, width, height } = display.workArea;
-  effect.setBounds({ x: x + Math.round((width - 264) / 2), y: y + height - 64, width: 264, height: 48 });
-  effect.webContents.send('indicator', text);
-  effect.showInactive();
+function place(point) {
+  const { bounds } = screen.getDisplayNearestPoint(point);
+  const rightEdge = bounds.x + bounds.width - sprite.width;
+  const x = Math.max(bounds.x, Math.min(rightEdge, point.x - sprite.width / 2));
+  let y = point.y + 6;
+  if (y + sprite.height > bounds.y + bounds.height) {
+    y = point.y - sprite.height - 6;
+  }
+  effect.setPosition(Math.round(x), Math.round(y), false);
 }
 
-function showImpact(point) {
-  let position = point;
+function move(run, event) {
+  if (!Number.isFinite(event.x) || !Number.isFinite(event.y)) {
+    return;
+  }
+  let point = { x: Math.round(event.x), y: Math.round(event.y) };
   if (process.platform !== 'darwin') {
-    position = screen.screenToDipPoint(point);
+    point = screen.screenToDipPoint(point);
   }
-  effect.setBounds({ x: position.x - 32, y: position.y - 32, width: 64, height: 64 });
-  effect.webContents.send('indicator', '');
-  effect.showInactive();
-  hideTimer = setTimeout(() => effect.hide(), 320);
+  run.point = point;
+  if (!run.frame) {
+    run.frame = setTimeout(() => {
+      run.frame = null;
+      place(run.point);
+    }, 16);
+  }
 }
 
-function finish(run, error = '') {
-  if (session !== run) {
+function stop(reason = 'Pistols holstered.') {
+  const run = session;
+  if (!run) {
     return;
   }
   session = null;
-  clearTimeout(run.deadline);
+  clearTimeout(run.startup);
+  clearTimeout(run.frame);
   run.lines.close();
   if (run.escape) {
     globalShortcut.unregister('Escape');
@@ -57,22 +78,49 @@ function finish(run, error = '') {
   if (run.child.exitCode === null && run.child.signalCode === null) {
     run.child.kill();
   }
-  if (stopping) {
+  if (!quitting) {
+    effect.hide();
+    panel.show();
+    const message = [reason, run.note].filter(Boolean).join(' ');
+    panel.webContents.send('status', message);
+  }
+}
+
+function receive(run, line) {
+  if (session !== run) {
     return;
   }
-  effect.hide();
-  if (run.point) {
-    showImpact(run.point);
+  let event;
+  try {
+    event = JSON.parse(line);
+  } catch {
+    stop('The desktop helper returned an unreadable response.');
+    return;
   }
-  const outcome = run.point ? 'Shot finished.' : 'No shot fired.';
-  panel.webContents.send('status', error || run.note || outcome);
-  if (error) {
-    panel.show();
+  if (event.error) {
+    stop(String(event.error));
+  } else if (event.ready && !run.ready) {
+    clearTimeout(run.startup);
+    run.ready = true;
+    place(screen.getCursorScreenPoint());
+    effect.webContents.send('equipped', run.nudge);
+    effect.showInactive();
+  } else if (run.ready && (event.move || event.shot)) {
+    move(run, event);
+    if (event.shot) {
+      effect.webContents.send('fire', run.hand);
+      panel.webContents.send('fire', run.hand);
+      run.hand = run.hand === 'left' ? 'right' : 'left';
+    }
+  } else if (event.nudge === 'sent') {
+    run.note = 'Last quip submitted.';
+  } else if (event.nudge === 'skipped') {
+    run.note = `Last quip not submitted. ${String(event.reason || '')}`.trim();
   }
 }
 
 function start(nudge) {
-  if (session || stopping) {
+  if (session || quitting) {
     return;
   }
   if (process.platform === 'linux' && (process.env.XDG_SESSION_TYPE === 'wayland' || process.env.WAYLAND_DISPLAY)) {
@@ -80,80 +128,57 @@ function start(nudge) {
     return;
   }
   const [command, ...args] = helperCommand();
-  clearTimeout(hideTimer);
-  panel.minimize();
-  showIndicator('Getting ready…');
   const child = spawn(command, args, {
     windowsHide: true,
     stdio: ['ignore', 'pipe', 'pipe'],
-    env: { ...process.env, OPENSHOOT_NUDGE: nudge ? '1' : '0' },
+    env: {
+      ...process.env,
+      OPENSHOOT_PARENT_PID: String(process.pid),
+      OPENSHOOT_NUDGE: nudge ? '1' : '0',
+      OPENSHOOT_LINES: JSON.stringify(phrases),
+    },
   });
-  const run = { child, lines: createInterface({ input: child.stdout }), point: null };
+  const run = { child, lines: createInterface({ input: child.stdout }), nudge, hand: 'left', note: '', ready: false };
   session = run;
-  run.escape = globalShortcut.register('Escape', () => finish(run));
-  run.deadline = setTimeout(() => finish(run, 'The desktop helper did not start or finish in time.'), 45000);
+  panel.minimize();
+  run.escape = globalShortcut.register('Escape', () => stop());
+  run.startup = setTimeout(() => stop('The desktop helper did not start in time.'), 45000);
   let diagnostic = '';
   child.stderr.setEncoding('utf8');
   child.stderr.on('data', chunk => { diagnostic = (diagnostic + chunk).slice(-600); });
-  run.lines.on('line', line => {
-    if (session !== run) {
-      return;
-    }
-    let event;
-    try {
-      event = JSON.parse(line);
-    } catch {
-      finish(run, 'Unexpected response from the desktop helper.');
-      return;
-    }
-    if (event.error) {
-      finish(run, String(event.error));
-    } else if (event.ready) {
-      const action = nudge ? 'Click to nudge' : 'Click to fire';
-      const cancel = run.escape ? 'Esc cancels' : '12 seconds';
-      showIndicator(`${action} · ${cancel}`);
-    } else if (event.shot && Number.isFinite(event.x) && Number.isFinite(event.y)) {
-      run.point = { x: Math.round(event.x), y: Math.round(event.y) };
-      panel.webContents.send('shot');
-      effect.hide();
-    } else if (event.nudge === 'sent') {
-      run.note = 'Nudge sent: Ctrl+C, FASTER, Enter.';
-    } else if (event.nudge === 'skipped') {
-      run.note = `No keys sent. ${String(event.reason || '')}`.trim();
+  run.lines.on('line', line => receive(run, line));
+  child.once('error', err => {
+    if (session === run) {
+      stop(`Could not launch the desktop helper: ${err.message}`);
     }
   });
-  child.once('error', err => finish(run, `Could not launch the desktop helper: ${err.message}`));
-  child.once('close', code => {
-    let error = '';
-    if (code !== 0) {
-      error = diagnostic.trim() || `Desktop helper exited with status ${code}.`;
+  child.once('close', () => {
+    if (session === run) {
+      stop(diagnostic.trim() || 'The desktop helper stopped.');
     }
-    finish(run, error);
   });
 }
 
 async function open() {
   const prefs = { contextIsolation: true, sandbox: true, nodeIntegration: false, preload: path.join(__dirname, 'preload.js') };
-  panel = new BrowserWindow({ width: 470, height: 350, minWidth: 350, minHeight: 300, title: 'OpenShoot', autoHideMenuBar: true, show: false, webPreferences: prefs });
-  effect = new BrowserWindow({ width: 264, height: 48, show: false, transparent: true, frame: false, focusable: false, hasShadow: false, skipTaskbar: true, alwaysOnTop: true, webPreferences: prefs });
+  panel = new BrowserWindow({ width: 470, height: 400, minWidth: 350, minHeight: 310, title: 'OpenShoot', autoHideMenuBar: true, show: false, webPreferences: prefs });
+  effect = new BrowserWindow({ ...sprite, show: false, transparent: true, frame: false, focusable: false, hasShadow: false, skipTaskbar: true, alwaysOnTop: true, webPreferences: prefs });
   effect.setIgnoreMouseEvents(true);
   effect.setAlwaysOnTop(true, 'floating');
   effect.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
-  ipcMain.on('arm', (event, nudge) => {
+  ipcMain.on('equip', (event, nudge) => {
     if (event.sender === panel.webContents && event.senderFrame === panel.webContents.mainFrame && typeof nudge === 'boolean') {
       start(nudge);
     }
   });
   panel.on('closed', () => {
-    if (!stopping) {
+    if (!quitting) {
       app.quit();
     }
   });
-  panel.on('restore', () => {
-    if (session) {
-      finish(session);
-    }
-  });
+  panel.on('restore', () => stop());
+  powerMonitor.on('suspend', () => stop());
+  powerMonitor.on('lock-screen', () => stop());
   await Promise.all([panel.loadFile('index.html'), effect.loadFile('effect.html')]);
   panel.show();
 }
@@ -163,11 +188,8 @@ app.on('web-contents-created', (_event, contents) => {
   contents.setWindowOpenHandler(() => ({ action: 'deny' }));
 });
 app.on('before-quit', () => {
-  stopping = true;
-  clearTimeout(hideTimer);
-  if (session) {
-    finish(session);
-  }
+  quitting = true;
+  stop();
   globalShortcut.unregisterAll();
 });
 if (app.requestSingleInstanceLock()) {

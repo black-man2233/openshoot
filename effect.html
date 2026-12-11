@@ -3,18 +3,24 @@
 <head>
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'">
-  <title>OpenShoot indicator</title>
+  <title>OpenShoot pistols</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body class="overlay">
-  <span id="indicator" hidden></span>
-  <div id="impact" hidden aria-hidden="true">
-    <svg viewBox="0 0 64 64" width="64" height="64" fill="none">
-      <path d="m30 29-8-8 1-4-7-8m18 21 5-10 4-1 5-9m-12 23 11 4 2 4 8 3m-24-9-3 10 2 4-4 9m-1-25-8 5-4-1-8 5" stroke="#241b18" stroke-width="3"/>
-      <path d="m30 29-8-8 1-4-7-8m18 21 5-10 4-1 5-9m-12 23 11 4 2 4 8 3m-24-9-3 10 2 4-4 9m-1-25-8 5-4-1-8 5" stroke="#ffcf9c" stroke-width="1.3"/>
-      <path d="m25 27 7-5 8 5-1 9-7 6-9-8z" fill="#241b18" stroke="#f6ecdd" stroke-width="2"/>
-    </svg>
-  </div>
+  <svg id="pistols" width="76" height="44" viewBox="0 0 76 44" aria-label="Twin arcade pistols">
+    <defs>
+      <g id="blaster" stroke="#241b18" stroke-width="2" stroke-linejoin="round">
+        <path d="M4 13h18l3 3v6H14l-2 10H6l2-13H4z" fill="#dea46d"/>
+        <path d="M3 10h22v8H3z" fill="#f6ecdd"/>
+        <path d="M16 11v5m4-5v5" stroke="#71503b"/>
+        <path d="M14 21v4h4l2-5" fill="none"/>
+      </g>
+      <path id="spark" d="m27 14 4-5 1 4 5-2-3 5-4 1z" fill="#ffcc7b" stroke="#422818"/>
+    </defs>
+    <g transform="translate(0 11) rotate(-35 14 14)"><g id="left"><use href="#blaster"/><use class="flash" href="#spark"/></g></g>
+    <g transform="translate(76 11) scale(-1 1) rotate(-35 14 14)"><g id="right"><use href="#blaster"/><use class="flash" href="#spark"/></g></g>
+    <circle id="quip-light" cx="38" cy="38" r="3" fill="#ffb46b" stroke="#241b18"/>
+  </svg>
   <script src="renderer.js"></script>
 </body>
 </html>

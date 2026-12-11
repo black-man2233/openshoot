@@ -1,8 +1,8 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('openShoot', {
-  arm: nudge => ipcRenderer.send('arm', nudge),
-  onShot: handler => ipcRenderer.on('shot', () => handler()),
+  equip: nudge => ipcRenderer.send('equip', nudge),
+  onFire: handler => ipcRenderer.on('fire', (_event, hand) => handler(hand)),
   onStatus: handler => ipcRenderer.on('status', (_event, text) => handler(text)),
-  onIndicator: handler => ipcRenderer.on('indicator', (_event, text) => handler(text)),
+  onEquipped: handler => ipcRenderer.on('equipped', (_event, quips) => handler(quips)),
 });
