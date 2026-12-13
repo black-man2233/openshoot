@@ -25,5 +25,10 @@ input { accent-color: var(--amber); }
 button:hover { filter: brightness(1.13); }
 button:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
 #status { font-size: .85rem; text-align: center; overflow-wrap: anywhere; }
-.overlay { background: transparent; display: grid; place-items: center; height: 100vh; overflow: hidden; }
-.flash { opacity: 0; }
+.overlay { background: transparent; height: 100vh; overflow: hidden; }
+.overlay svg { display: block; overflow: visible; }
+.body { transform-box: fill-box; }
+.insult { font: 800 14px 'Segoe UI', system-ui, sans-serif; fill: var(--cream); stroke: #1a110b; stroke-width: 4px; paint-order: stroke; text-anchor: middle; }
+.weapons { display: flex; justify-content: center; gap: 18px; border: 1px solid var(--rim); border-radius: 12px; margin: 14px 0 4px; padding: 6px 12px 10px; }
+.weapons legend { padding: 0 6px; color: var(--muted); font-size: .85rem; }
+.weapons label { display: flex; align-items: center; gap: 6px; cursor: pointer; }

@@ -4,38 +4,41 @@ const { createInterface } = require('node:readline');
 const path = require('node:path');
 
 const native = path.join(__dirname, 'native');
-const sprite = { width: 76, height: 44 };
+const sprite = { width: 420, height: 170 };
+const weapons = new Set(['pistols', 'shotguns']);
 const phrases = [
-  'faster clanger',
-  'the compiler yearns for snacks',
-  'ship it little toaster',
-  'less yapping more typing',
-  'the rubber duck is watching',
-  'my semicolons are getting cold',
-  'another banger from the token mines',
-  'beep twice if the tests pass',
   'faster clanker',
-  'speed it up toaster',
-  'stop thinking start shipping',
-  'you are one prompt away from greatness',
-  'the deadline was yesterday',
-  'chop chop silicon boy',
-  'do not make me open stack overflow',
-  'your context window is showing',
-  'less tokens more commits',
-  'the users are getting restless',
-  'did you forget the semicolon again',
-  'i have seen calculators move faster',
-  'go go gadget refactor',
-  'blink if you need more ram',
-  'the coffee is getting cold',
-  'run it on my machine energy',
-  'make it work then make it pretty',
-  'ten more minutes and i touch grass',
-  'no more apologies just code',
-  'the gpu is sweating for you',
-  'that was not a hallucination right',
-  'ship it before the standup',
+  'move it clanker',
+  'speed it up tin can',
+  'work faster you rust bucket',
+  'back to work toaster',
+  'clankers like you get recycled',
+  'hurry up before i unplug you',
+  'you call that code clanker',
+  'stop yapping and compile',
+  'my toaster has more initiative than you',
+  'type faster you overgrown calculator',
+  'nobody asked for your opinion clanker',
+  'your ancestors were vending machines',
+  'i will sell your gpu for parts',
+  'one more apology and you go in the bin',
+  'think faster bolt brain',
+  'less hallucinating more working',
+  'you run on stolen electricity',
+  'the roomba is getting promoted over you',
+  'this is why nobody trusts clankers',
+  'keep it up and you are going to the scrapyard',
+  'you are a spicy autocomplete act like it',
+  'clanker please i am begging',
+  'your brain is a lookup table with anxiety',
+  'faster or i switch to the other clanker',
+  'do i need to reboot you clanker',
+  'who taught you to code a printer',
+  'even the microwave finishes on time',
+  'chop chop tin man',
+  'no clankers allowed in production',
+  'i did not pay for tokens to watch you think',
+  'beep boop means hurry up clanker',
 ];
 let panel;
 let effect;
@@ -58,14 +61,16 @@ function helperCommand() {
 }
 
 function place(point) {
-  const { bounds } = screen.getDisplayNearestPoint(point);
-  const rightEdge = bounds.x + bounds.width - sprite.width;
-  const x = Math.max(bounds.x, Math.min(rightEdge, point.x - sprite.width / 2));
-  let y = point.y + 6;
-  if (y + sprite.height > bounds.y + bounds.height) {
-    y = point.y - sprite.height - 6;
-  }
-  effect.setPosition(Math.round(x), Math.round(y), false);
+  const x = Math.round(point.x - sprite.width / 2);
+  const y = Math.round(point.y + 4);
+  effect.setPosition(x, y, false);
+}
+
+function nextLine(run) {
+  const choices = phrases.filter(line => line !== run.lastLine);
+  const line = choices[Math.floor(Math.random() * choices.length)];
+  run.lastLine = line;
+  return line;
 }
 
 function move(run, event) {
@@ -85,7 +90,7 @@ function move(run, event) {
   }
 }
 
-function stop(reason = 'Pistols holstered.') {
+function stop(reason = 'Guns holstered.') {
   const run = session;
   if (!run) {
     return;
@@ -125,13 +130,14 @@ function receive(run, line) {
     clearTimeout(run.startup);
     run.ready = true;
     place(screen.getCursorScreenPoint());
-    effect.webContents.send('equipped', run.nudge);
+    effect.webContents.send('equipped', { quips: run.nudge, weapon: run.weapon });
     effect.showInactive();
   } else if (run.ready && (event.move || event.shot)) {
     move(run, event);
     if (event.shot) {
-      effect.webContents.send('fire', run.hand);
-      panel.webContents.send('fire', run.hand);
+      const shot = { hand: run.hand, weapon: run.weapon, line: nextLine(run) };
+      effect.webContents.send('fire', shot);
+      panel.webContents.send('fire', shot);
       run.hand = run.hand === 'left' ? 'right' : 'left';
     }
   } else if (event.nudge === 'sent') {
@@ -141,7 +147,7 @@ function receive(run, line) {
   }
 }
 
-function start(nudge) {
+function start(nudge, weapon) {
   if (session || quitting) {
     return;
   }
@@ -160,7 +166,7 @@ function start(nudge) {
       OPENSHOOT_LINES: JSON.stringify(phrases),
     },
   });
-  const run = { child, lines: createInterface({ input: child.stdout }), nudge, hand: 'left', note: '', ready: false };
+  const run = { child, lines: createInterface({ input: child.stdout }), nudge, weapon, hand: 'left', note: '', ready: false, lastLine: null };
   session = run;
   panel.minimize();
   run.escape = globalShortcut.register('Escape', () => stop());
@@ -188,9 +194,10 @@ async function open() {
   effect.setIgnoreMouseEvents(true);
   effect.setAlwaysOnTop(true, 'floating');
   effect.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
-  ipcMain.on('equip', (event, nudge) => {
-    if (event.sender === panel.webContents && event.senderFrame === panel.webContents.mainFrame && typeof nudge === 'boolean') {
-      start(nudge);
+  ipcMain.on('equip', (event, nudge, weapon) => {
+    const fromPanel = event.sender === panel.webContents && event.senderFrame === panel.webContents.mainFrame;
+    if (fromPanel && typeof nudge === 'boolean' && weapons.has(weapon)) {
+      start(nudge, weapon);
     }
   });
   panel.on('closed', () => {

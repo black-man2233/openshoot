@@ -3,23 +3,27 @@
 <head>
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'">
-  <title>OpenShoot pistols</title>
+  <title>OpenShoot guns</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body class="overlay">
-  <svg id="pistols" width="76" height="44" viewBox="0 0 76 44" aria-label="Twin arcade pistols">
+  <svg id="guns" width="420" height="170" viewBox="0 0 420 170" aria-hidden="true">
     <defs>
-      <g id="blaster" stroke="#241b18" stroke-width="2" stroke-linejoin="round">
-        <path d="M4 13h18l3 3v6H14l-2 10H6l2-13H4z" fill="#dea46d"/>
-        <path d="M3 10h22v8H3z" fill="#f6ecdd"/>
-        <path d="M16 11v5m4-5v5" stroke="#71503b"/>
-        <path d="M14 21v4h4l2-5" fill="none"/>
+      <g id="pistols" stroke="#241b18" stroke-width="2" stroke-linejoin="round">
+        <path d="M-2 3h11l-4 16h-9z" fill="#8a5a36"/>
+        <path d="M-6-5h40v8H-6z" fill="#f6ecdd"/>
+        <path d="M9 3c0 6 6 6 8 0" fill="none"/>
       </g>
-      <path id="spark" d="m27 14 4-5 1 4 5-2-3 5-4 1z" fill="#ffcc7b" stroke="#422818"/>
+      <g id="shotguns" stroke="#241b18" stroke-width="2" stroke-linejoin="round">
+        <path d="M-32-2h26v8l-26 7z" fill="#8a5a36"/>
+        <path d="M-6-5h60v6H-6z" fill="#f6ecdd"/>
+        <path d="M12 1h20v6H12z" fill="#8a5a36"/>
+      </g>
     </defs>
-    <g transform="translate(0 11) rotate(-35 14 14)"><g id="left"><use href="#blaster"/><use class="flash" href="#spark"/></g></g>
-    <g transform="translate(76 11) scale(-1 1) rotate(-35 14 14)"><g id="right"><use href="#blaster"/><use class="flash" href="#spark"/></g></g>
-    <circle id="quip-light" cx="38" cy="38" r="3" fill="#ffb46b" stroke="#241b18"/>
+    <g id="left"><g class="body"><use href="#pistols"/></g></g>
+    <g id="right"><g class="body"><use href="#pistols"/></g></g>
+    <g id="fx"></g>
+    <g id="quotes"></g>
   </svg>
   <script src="renderer.js"></script>
 </body>

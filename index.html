@@ -9,12 +9,17 @@
 </head>
 <body class="console">
   <main>
-    <h1>Twin pistols</h1>
-    <p>Two little arcade pistols ride beside your pointer. Every left-click fires one, then the other. Your click still goes through.</p>
-    <p><strong>Pistols + quips</strong> also types a line like “faster clanger” and presses <kbd>Enter</kbd> when you click a recognized text field or terminal. Use an empty agent prompt: Enter submits any text already there, too.</p>
-    <div class="dock"><button id="visual" type="button">Pistols only</button><button id="nudge" type="button">Pistols + quips</button></div>
-    <label class="sound"><input id="sound" type="checkbox" checked> Arcade sound</label>
-    <p role="status" id="status">Restore OpenShoot to holster both pistols, or press Esc if available.</p>
+    <h1>OpenShoot</h1>
+    <p>Your mouse becomes two guns. Every click fires bullets where you clicked and flashes a robot insult. Your click still goes through.</p>
+    <fieldset class="weapons">
+      <legend>Weapon</legend>
+      <label><input type="radio" name="weapon" value="pistols" checked> Twin pistols</label>
+      <label><input type="radio" name="weapon" value="shotguns"> Twin shotguns</label>
+    </fieldset>
+    <p><strong>Guns + insults</strong> also types an insult and presses <kbd>Enter</kbd> when you click a text box or terminal. Click an empty prompt: Enter sends anything already typed there.</p>
+    <div class="dock"><button id="visual" type="button">Guns only</button><button id="nudge" type="button">Guns + insults</button></div>
+    <label class="sound"><input id="sound" type="checkbox" checked> Gun sounds</label>
+    <p role="status" id="status">Press Esc or restore this window to holster the guns.</p>
   </main>
   <script src="renderer.js"></script>
 </body>
