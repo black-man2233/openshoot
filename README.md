@@ -1,6 +1,8 @@
 # OpenShoot
 
-Your mouse becomes two guns, twin pistols or twin shotguns, over your **real desktop**. Every left-click fires the next gun: muzzle flash, recoil, bullets flying to where you clicked, and a robot insult (“faster clanker”, “i will sell your gpu for parts”) under the pointer. The click itself still goes to the app underneath. No targets, no score, no aiming.
+Like OpenWhip, but with guns: your **pointer turns into two guns**, twin pistols or twin shotguns, aimed at a crosshair on the exact spot you're pointing. Every left-click fires the next gun: muzzle flash, recoil, bullets, bullet holes where you clicked, and a robot insult (“faster clanker”, “i will sell your gpu for parts”). The click itself still goes to the app underneath. No targets, no score.
+
+On Windows the normal arrow is hidden while the guns are out and comes back when you holster them. If OpenShoot is ever force-killed and the arrow stays hidden, open **Settings → Bluetooth & devices → Mouse → Additional mouse settings → Pointers → Use Default**, or sign out and back in. On macOS and Linux the system arrow stays visible on top of the guns.
 
 ## Run
 

@@ -4,7 +4,6 @@ const { createInterface } = require('node:readline');
 const path = require('node:path');
 
 const native = path.join(__dirname, 'native');
-const sprite = { width: 420, height: 170 };
 const weapons = new Set(['pistols', 'shotguns']);
 const phrases = [
   'faster clanker',
@@ -60,10 +59,19 @@ function helperCommand() {
   }
 }
 
-function place(point) {
-  const x = Math.round(point.x - sprite.width / 2);
-  const y = Math.round(point.y + 4);
-  effect.setPosition(x, y, false);
+function cover(point) {
+  const { bounds } = screen.getDisplayNearestPoint(point);
+  const current = effect.getBounds();
+  const sameDisplay = current.x === bounds.x && current.y === bounds.y && current.width === bounds.width && current.height === bounds.height;
+  if (!sameDisplay) {
+    effect.setBounds(bounds, false);
+  }
+  return bounds;
+}
+
+function aim(point) {
+  const bounds = cover(point);
+  return { x: point.x - bounds.x, y: point.y - bounds.y };
 }
 
 function nextLine(run) {
@@ -73,21 +81,24 @@ function nextLine(run) {
   return line;
 }
 
-function move(run, event) {
+function locate(event) {
   if (!Number.isFinite(event.x) || !Number.isFinite(event.y)) {
+    return null;
+  }
+  const point = { x: Math.round(event.x), y: Math.round(event.y) };
+  if (process.platform === 'darwin') {
+    return point;
+  }
+  return screen.screenToDipPoint(point);
+}
+
+function restoreCursor() {
+  if (process.platform !== 'win32') {
     return;
   }
-  let point = { x: Math.round(event.x), y: Math.round(event.y) };
-  if (process.platform !== 'darwin') {
-    point = screen.screenToDipPoint(point);
-  }
-  run.point = point;
-  if (!run.frame) {
-    run.frame = setTimeout(() => {
-      run.frame = null;
-      place(run.point);
-    }, 16);
-  }
+  const shell = path.join(process.env.SystemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+  const command = "Add-Type -Name C -Namespace R -MemberDefinition '[DllImport(\"user32.dll\")] public static extern bool SystemParametersInfo(uint a, uint b, System.IntPtr c, uint d);'; [R.C]::SystemParametersInfo(0x57, 0, [System.IntPtr]::Zero, 0) | Out-Null";
+  spawn(shell, ['-NoProfile', '-NonInteractive', '-Command', command], { windowsHide: true, stdio: 'ignore' }).on('error', () => {});
 }
 
 function stop(reason = 'Guns holstered.') {
@@ -97,13 +108,17 @@ function stop(reason = 'Guns holstered.') {
   }
   session = null;
   clearTimeout(run.startup);
-  clearTimeout(run.frame);
   run.lines.close();
   if (run.escape) {
     globalShortcut.unregister('Escape');
   }
   if (run.child.exitCode === null && run.child.signalCode === null) {
-    run.child.kill();
+    run.child.stdin.end();
+    const deadline = setTimeout(() => {
+      run.child.kill();
+      restoreCursor();
+    }, 2000);
+    run.child.once('close', () => clearTimeout(deadline));
   }
   if (!quitting) {
     effect.hide();
@@ -129,13 +144,18 @@ function receive(run, line) {
   } else if (event.ready && !run.ready) {
     clearTimeout(run.startup);
     run.ready = true;
-    place(screen.getCursorScreenPoint());
     effect.webContents.send('equipped', { quips: run.nudge, weapon: run.weapon });
+    effect.webContents.send('aim', aim(screen.getCursorScreenPoint()));
     effect.showInactive();
   } else if (run.ready && (event.move || event.shot)) {
-    move(run, event);
+    const point = locate(event);
+    if (!point) {
+      return;
+    }
+    const at = aim(point);
+    effect.webContents.send('aim', at);
     if (event.shot) {
-      const shot = { hand: run.hand, weapon: run.weapon, line: nextLine(run) };
+      const shot = { hand: run.hand, weapon: run.weapon, line: nextLine(run), at };
       effect.webContents.send('fire', shot);
       panel.webContents.send('fire', shot);
       run.hand = run.hand === 'left' ? 'right' : 'left';
@@ -158,7 +178,7 @@ function start(nudge, weapon) {
   const [command, ...args] = helperCommand();
   const child = spawn(command, args, {
     windowsHide: true,
-    stdio: ['ignore', 'pipe', 'pipe'],
+    stdio: ['pipe', 'pipe', 'pipe'],
     env: {
       ...process.env,
       OPENSHOOT_PARENT_PID: String(process.pid),
@@ -172,6 +192,7 @@ function start(nudge, weapon) {
   run.escape = globalShortcut.register('Escape', () => stop());
   run.startup = setTimeout(() => stop('The desktop helper did not start in time.'), 45000);
   let diagnostic = '';
+  child.stdin.on('error', () => {});
   child.stderr.setEncoding('utf8');
   child.stderr.on('data', chunk => { diagnostic = (diagnostic + chunk).slice(-600); });
   run.lines.on('line', line => receive(run, line));
@@ -180,7 +201,10 @@ function start(nudge, weapon) {
       stop(`Could not launch the desktop helper: ${err.message}`);
     }
   });
-  child.once('close', () => {
+  child.once('close', code => {
+    if (code !== 0) {
+      restoreCursor();
+    }
     if (session === run) {
       stop(diagnostic.trim() || 'The desktop helper stopped.');
     }
@@ -190,7 +214,7 @@ function start(nudge, weapon) {
 async function open() {
   const prefs = { contextIsolation: true, sandbox: true, nodeIntegration: false, preload: path.join(__dirname, 'preload.js') };
   panel = new BrowserWindow({ width: 470, height: 400, minWidth: 350, minHeight: 310, title: 'OpenShoot', autoHideMenuBar: true, show: false, webPreferences: prefs });
-  effect = new BrowserWindow({ ...sprite, show: false, transparent: true, frame: false, focusable: false, hasShadow: false, skipTaskbar: true, alwaysOnTop: true, webPreferences: prefs });
+  effect = new BrowserWindow({ ...screen.getPrimaryDisplay().bounds, show: false, transparent: true, frame: false, focusable: false, hasShadow: false, skipTaskbar: true, alwaysOnTop: true, webPreferences: prefs });
   effect.setIgnoreMouseEvents(true);
   effect.setAlwaysOnTop(true, 'floating');
   effect.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });

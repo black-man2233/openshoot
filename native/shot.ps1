@@ -178,8 +178,14 @@ public sealed class OpenShootShot
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr DispatchMessage(ref Message message);
     [DllImport("user32.dll")] private static extern uint MsgWaitForMultipleObjectsEx(uint count, IntPtr[] handles, uint milliseconds, uint wakeMask, uint flags);
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr GetModuleHandle(string name);
+    [DllImport("user32.dll", SetLastError = true)] private static extern IntPtr CreateCursor(IntPtr instance, int hotX, int hotY, int width, int height, byte[] andPlane, byte[] xorPlane);
+    [DllImport("user32.dll", SetLastError = true)] private static extern bool SetSystemCursor(IntPtr cursor, uint id);
+    [DllImport("user32.dll", SetLastError = true)] private static extern bool SystemParametersInfo(uint action, uint parameter, IntPtr value, uint flags);
 
+    private const uint ReloadCursors = 0x0057;
+    private static readonly uint[] PointerCursors = { 32512, 32513, 32515, 32649, 32650 };
     private static volatile bool outputClosed;
+    private static volatile bool stopRequested;
 
     private readonly Process parent;
     private readonly bool nudge;
@@ -245,8 +251,13 @@ public sealed class OpenShootShot
             throw new Win32Exception(Marshal.GetLastWin32Error(), "Could not monitor desktop clicks.");
         }
         IntPtr keyboardHook = IntPtr.Zero;
+        Thread inputWatcher = new Thread(WatchInput);
+        inputWatcher.IsBackground = true;
+        inputWatcher.Start();
+        RestoreCursors();
         try
         {
+            HideCursors();
             if (nudge && lines.Length > 0)
             {
                 keyboardHook = SetWindowsHookEx(KeyboardHook, keyboardCallback, module, 0);
@@ -260,6 +271,7 @@ public sealed class OpenShootShot
         }
         finally
         {
+            RestoreCursors();
             Interlocked.Increment(ref generation);
             if (keyboardHook != IntPtr.Zero)
             {
@@ -271,11 +283,46 @@ public sealed class OpenShootShot
         }
     }
 
+    private static void WatchInput()
+    {
+        try
+        {
+            Console.In.ReadToEnd();
+        }
+        catch (IOException)
+        {
+        }
+        stopRequested = true;
+    }
+
+    private static void HideCursors()
+    {
+        byte[] andPlane = new byte[128];
+        byte[] xorPlane = new byte[128];
+        for (int i = 0; i < andPlane.Length; i++)
+        {
+            andPlane[i] = 0xFF;
+        }
+        foreach (uint id in PointerCursors)
+        {
+            IntPtr blank = CreateCursor(IntPtr.Zero, 0, 0, 32, 32, andPlane, xorPlane);
+            if (blank == IntPtr.Zero || !SetSystemCursor(blank, id))
+            {
+                throw new Win32Exception(Marshal.GetLastWin32Error(), "Could not swap the mouse pointer.");
+            }
+        }
+    }
+
+    private static void RestoreCursors()
+    {
+        SystemParametersInfo(ReloadCursors, 0, IntPtr.Zero, 0);
+    }
+
     private void Pump()
     {
         NativePoint? lastPosition = null;
         long lastMoveAt = -LoopMs;
-        while (!parent.HasExited && !outputClosed)
+        while (!parent.HasExited && !outputClosed && !stopRequested)
         {
             Message message;
             while (PeekMessage(out message, IntPtr.Zero, 0, 0, 1))

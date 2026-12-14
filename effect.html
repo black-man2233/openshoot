@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body class="overlay">
-  <svg id="guns" width="420" height="170" viewBox="0 0 420 170" aria-hidden="true">
+  <svg id="guns" aria-hidden="true">
     <defs>
       <g id="pistols" stroke="#241b18" stroke-width="2" stroke-linejoin="round">
         <path d="M-2 3h11l-4 16h-9z" fill="#8a5a36"/>
@@ -20,10 +20,18 @@
         <path d="M12 1h20v6H12z" fill="#8a5a36"/>
       </g>
     </defs>
-    <g id="left"><g class="body"><use href="#pistols"/></g></g>
-    <g id="right"><g class="body"><use href="#pistols"/></g></g>
-    <g id="fx"></g>
-    <g id="quotes"></g>
+    <g id="marks"></g>
+    <g id="rig">
+      <g id="left"><g class="body"><use href="#pistols"/></g></g>
+      <g id="right"><g class="body"><use href="#pistols"/></g></g>
+      <g id="fx"></g>
+      <g class="crosshair" fill="none" stroke-linecap="round">
+        <circle r="7" stroke="#1a110b" stroke-width="4"/>
+        <circle r="7" stroke="#f6ecdd" stroke-width="2"/>
+        <path d="M0-13v-4M0 13v4M-13 0h-4M13 0h4" stroke="#1a110b" stroke-width="4"/>
+        <path d="M0-13v-4M0 13v4M-13 0h-4M13 0h4" stroke="#ffb46b" stroke-width="2"/>
+      </g>
+    </g>
   </svg>
   <script src="renderer.js"></script>
 </body>
